@@ -9,26 +9,31 @@ const User = sequelize.define('User', {
     primaryKey: true,
   },
   name: {
-    type: DataTypes.STRING,
+    type: DataTypes.STRING(100),
     allowNull: false,
   },
   email: {
-    type: DataTypes.STRING,
+    type: DataTypes.STRING(150),
     allowNull: false,
     unique: true,
     validate: {
       isEmail: true,
     },
   },
+  password: {
+    type: DataTypes.STRING(255),
+    allowNull: false,
+  },
   role: {
     type: DataTypes.ENUM('user', 'admin'),
     defaultValue: 'user',
   },
-  password: {
-    type: DataTypes.STRING,
-    allowNull: false,
-  },
 }, {
+  tableName: 'users',
+  underscored: true,
+  timestamps: true,
+  createdAt: 'created_at',
+  updatedAt: false,
   hooks: {
     beforeCreate: async (user) => {
       if (user.password) {
@@ -45,7 +50,6 @@ const User = sequelize.define('User', {
   },
 });
 
-// Method to compare password
 User.prototype.matchPassword = async function (enteredPassword) {
   return await bcrypt.compare(enteredPassword, this.password);
 };

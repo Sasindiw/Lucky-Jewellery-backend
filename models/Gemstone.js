@@ -11,15 +11,7 @@ const Gemstone = sequelize.define('Gemstone', {
     type: DataTypes.STRING,
     allowNull: false,
   },
-  carat: {
-    type: DataTypes.STRING,
-    allowNull: false,
-  },
-  price: {
-    type: DataTypes.STRING,
-    allowNull: false,
-  },
-  type: {
+  variety: {
     type: DataTypes.STRING,
     allowNull: false,
   },
@@ -27,10 +19,41 @@ const Gemstone = sequelize.define('Gemstone', {
     type: DataTypes.STRING,
     allowNull: false,
   },
+  carat: {
+    type: DataTypes.FLOAT,
+    allowNull: false,
+  },
+  shape: {
+    type: DataTypes.STRING,
+    allowNull: false,
+  },
+  cut: {
+    type: DataTypes.STRING,
+    allowNull: false,
+  },
+  treatment: {
+    type: DataTypes.STRING,
+    allowNull: false,
+  },
+  price: {
+    type: DataTypes.STRING,
+    allowNull: false,
+  },
   image: {
     type: DataTypes.STRING,
     allowNull: false,
   },
+  stock: {
+    type: DataTypes.INTEGER,
+    defaultValue: 0,
+  },
+  status: {
+    type: DataTypes.STRING,
+    defaultValue: 'In Stock',
+  },
+}, {
+  tableName: 'gemstones',
+  timestamps: false,
 });
 
 module.exports = Gemstone;

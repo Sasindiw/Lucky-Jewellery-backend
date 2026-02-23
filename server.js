@@ -31,10 +31,12 @@ app.get('/', (req, res) => {
 // Import Routes
 const gemstoneRoutes = require('./routes/gemstoneRoutes');
 const authRoutes = require('./routes/authRoutes');
+const orderRoutes = require('./routes/orderRoutes');
 
 // Mount Routes
 app.use('/api/gemstones', gemstoneRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/orders', orderRoutes);
 
 const PORT = process.env.PORT || 5000;
 

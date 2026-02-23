@@ -10,7 +10,7 @@ const sequelize = new Sequelize(
   {
     host: process.env.DB_HOST,
     dialect: process.env.DB_DIALECT,
-    logging: false, // Set to true if you want to see SQL queries
+    logging: console.log, // Enabled logging to debug schema issues
   }
 );
 
