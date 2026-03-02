@@ -43,6 +43,10 @@ const Gemstone = sequelize.define('Gemstone', {
     type: DataTypes.STRING,
     allowNull: false,
   },
+  description: {
+    type: DataTypes.TEXT,
+    allowNull: true,
+  },
   stock: {
     type: DataTypes.INTEGER,
     defaultValue: 0,

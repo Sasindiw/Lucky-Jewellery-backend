@@ -4,6 +4,9 @@ const cors = require('cors');
 const morgan = require('morgan');
 const { connectDB, sequelize } = require('./config/db');
 
+// Initialize Models and Associations
+require('./models/index');
+
 // Load env vars
 dotenv.config();
 
@@ -41,7 +44,8 @@ app.use('/api/orders', orderRoutes);
 const PORT = process.env.PORT || 5000;
 
 // Sync database and start server
-sequelize.sync().then(() => {
+sequelize.sync({ alter: true }).then(() => {
+  console.log('Database synchronized with schema refinements');
   app.listen(PORT, () => {
     console.log(`Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
   });

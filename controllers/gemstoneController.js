@@ -1,5 +1,6 @@
 const { Op } = require('sequelize');
 const Gemstone = require('../models/Gemstone');
+const UserInteraction = require('../models/UserInteraction');
 
 // @desc    Get all gemstones
 // @route   GET /api/gemstones
@@ -68,23 +69,67 @@ exports.getGemstone = async (req, res) => {
   }
 };
 
-// @desc    Get recommendations for a gemstone
+// @desc    Log user interaction
+// @route   POST /api/gemstones/interaction
+// @access  Private
+exports.logInteraction = async (req, res) => {
+  try {
+    const { gemstone_id } = req.body;
+    
+    if (!req.user || !req.user.id) {
+       return res.status(401).json({ success: false, message: 'User not authenticated' });
+    }
+
+    await UserInteraction.create({
+      user_id: req.user.id,
+      gemstone_id
+    });
+
+    res.status(201).json({ success: true });
+  } catch (err) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+};
+
+// @desc    Get hybrid recommendations
 // @route   GET /api/gemstones/:id/recommendations
 // @access  Public
-exports.getRecommendations = async (req, res) => {
+exports.getHybridRecommendations = async (req, res) => {
   try {
-    const { id } = req.params;
-    
-    // Call Python Flask AI service
-    const response = await fetch(`http://127.0.0.1:5001/recommend/${id}`);
+    const userId = req.user ? req.user.id : null;
+    let historyIds = [];
+
+    if (userId) {
+      // Fetch last 5 viewed gems
+      const interactions = await UserInteraction.findAll({
+        where: { user_id: userId },
+        order: [['timestamp', 'DESC']],
+        limit: 5,
+        attributes: ['gemstone_id']
+      });
+      historyIds = interactions.map(i => i.gemstone_id);
+    }
+
+    // Include the current gemstone ID if not in history
+    const currentId = parseInt(req.params.id);
+    if (!historyIds.includes(currentId)) {
+      historyIds.unshift(currentId);
+    }
+
+    // Call Python Hybrid Recommendation endpoint
+    const response = await fetch('http://127.0.0.1:5001/hybrid_recommend', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ history_ids: historyIds, top_n: 5 })
+    });
+
     const result = await response.json();
 
     if (!result.success) {
-      return res.status(404).json({ success: false, message: result.message });
+      return res.status(500).json({ success: false, message: result.message });
     }
 
-    // result.data contains recommended gems from CSV
-    // We want to get the actual database records to have correct image paths and other info
+    // result.data contains recommended gems from CSV logic
     const recommendedIds = result.data.map(gem => gem.id);
     
     const enrichedGemstones = await Gemstone.findAll({
@@ -93,7 +138,7 @@ exports.getRecommendations = async (req, res) => {
       }
     });
 
-    // Sort them back in the order AI suggested
+    // Maintain order suggested by AI
     const sortedRecommendations = recommendedIds.map(id => 
       enrichedGemstones.find(gem => gem.id === id)
     ).filter(Boolean);
@@ -105,7 +150,56 @@ exports.getRecommendations = async (req, res) => {
   } catch (err) {
     res.status(500).json({ 
       success: false, 
-      message: 'AI Service error or not running. Please ensure the Python Flask app is started.' 
+      message: 'AI Service error or not running.' 
     });
+  }
+};
+// @desc    Create gemstone
+// @route   POST /api/gemstones
+// @access  Private/Admin
+exports.createGemstone = async (req, res) => {
+  try {
+    const gemstone = await Gemstone.create(req.body);
+    res.status(201).json({ success: true, data: gemstone });
+  } catch (err) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+};
+
+// @desc    Update gemstone
+// @route   PUT /api/gemstones/:id
+// @access  Private/Admin
+exports.updateGemstone = async (req, res) => {
+  try {
+    let gemstone = await Gemstone.findByPk(req.params.id);
+
+    if (!gemstone) {
+      return res.status(404).json({ success: false, message: 'Gemstone not found' });
+    }
+
+    gemstone = await gemstone.update(req.body);
+
+    res.status(200).json({ success: true, data: gemstone });
+  } catch (err) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+};
+
+// @desc    Delete gemstone
+// @route   DELETE /api/gemstones/:id
+// @access  Private/Admin
+exports.deleteGemstone = async (req, res) => {
+  try {
+    const gemstone = await Gemstone.findByPk(req.params.id);
+
+    if (!gemstone) {
+      return res.status(404).json({ success: false, message: 'Gemstone not found' });
+    }
+
+    await gemstone.destroy();
+
+    res.status(200).json({ success: true, data: {} });
+  } catch (err) {
+    res.status(400).json({ success: false, message: err.message });
   }
 };

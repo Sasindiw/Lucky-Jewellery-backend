@@ -19,6 +19,14 @@ const Order = sequelize.define('Order', {
     type: DataTypes.DECIMAL(10, 2),
     allowNull: false,
   },
+  status: {
+    type: DataTypes.ENUM('Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'),
+    defaultValue: 'Pending',
+  },
+  payment_status: {
+    type: DataTypes.ENUM('Unpaid', 'Paid', 'Refunded'),
+    defaultValue: 'Unpaid',
+  },
   order_date: {
     type: DataTypes.DATE,
     defaultValue: DataTypes.NOW,
@@ -28,7 +36,5 @@ const Order = sequelize.define('Order', {
   underscored: true,
   timestamps: false,
 });
-
-Order.belongsTo(User, { foreignKey: 'user_id' });
 
 module.exports = Order;
