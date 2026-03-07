@@ -19,22 +19,22 @@ exports.getGemstones = async (req, res) => {
     }
 
     if (variety && variety !== 'All') {
-      where.variety = variety;
+      where.variety = { [Op.iLike]: variety };
     }
     
     if (color && color !== 'All') {
-      where.color = color;
+      where.color = { [Op.iLike]: color };
     }
 
     if (shape && shape !== 'All') {
-      where.shape = shape;
+      where.shape = { [Op.iLike]: shape };
     }
 
-    // Carat range filtering
-    if (minCarat || maxCarat) {
+    // Carat range filtering - only apply if values are provided
+    if (minCarat !== undefined && minCarat !== '' || maxCarat !== undefined && maxCarat !== '') {
       where.carat = {};
-      if (minCarat) where.carat[Op.gte] = parseFloat(minCarat);
-      if (maxCarat) where.carat[Op.lte] = parseFloat(maxCarat);
+      if (minCarat !== undefined && minCarat !== '') where.carat[Op.gte] = parseFloat(minCarat);
+      if (maxCarat !== undefined && maxCarat !== '') where.carat[Op.lte] = parseFloat(maxCarat);
     }
 
     const gemstones = await Gemstone.findAll({ 
@@ -159,9 +159,27 @@ exports.getHybridRecommendations = async (req, res) => {
 // @access  Private/Admin
 exports.createGemstone = async (req, res) => {
   try {
-    const gemstone = await Gemstone.create(req.body);
+    console.log('DEBUG: Create Gemstone Body:', req.body);
+    console.log('DEBUG: Create Gemstone Files:', req.files);
+    
+    const gemData = { ...req.body };
+    
+    // Find image file from req.files if any
+    if (req.files && req.files.length > 0) {
+      const imageFile = req.files.find(f => f.fieldname === 'image');
+      if (imageFile) {
+        gemData.image = imageFile.filename;
+      }
+    }
+
+    // Handle carat/stock if they came as strings (FormData always sends strings)
+    if (gemData.carat) gemData.carat = parseFloat(gemData.carat);
+    if (gemData.stock) gemData.stock = parseInt(gemData.stock);
+
+    const gemstone = await Gemstone.create(gemData);
     res.status(201).json({ success: true, data: gemstone });
   } catch (err) {
+    console.error('Gemstone Creation Error:', err);
     res.status(400).json({ success: false, message: err.message });
   }
 };
@@ -177,7 +195,21 @@ exports.updateGemstone = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Gemstone not found' });
     }
 
-    gemstone = await gemstone.update(req.body);
+    const gemData = { ...req.body };
+    
+    // Find image file from req.files if any
+    if (req.files && req.files.length > 0) {
+      const imageFile = req.files.find(f => f.fieldname === 'image');
+      if (imageFile) {
+        gemData.image = imageFile.filename;
+      }
+    }
+
+    // Handle carat/stock if they came as strings
+    if (gemData.carat) gemData.carat = parseFloat(gemData.carat);
+    if (gemData.stock) gemData.stock = parseInt(gemData.stock);
+
+    gemstone = await gemstone.update(gemData);
 
     res.status(200).json({ success: true, data: gemstone });
   } catch (err) {
