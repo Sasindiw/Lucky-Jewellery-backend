@@ -4,9 +4,7 @@ const Gemstone = require('../models/Gemstone');
 const User = require('../models/User');
 const { sequelize } = require('../config/db');
 
-// @desc    Create new order
-// @route   POST /api/orders
-// @access  Private
+
 exports.createOrder = async (req, res) => {
   const t = await sequelize.transaction();
   try {

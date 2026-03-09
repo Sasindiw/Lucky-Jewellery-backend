@@ -1,10 +1,10 @@
 const multer = require('multer');
 const path = require('path');
 
-// Set storage engine
+
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    // Navigate back to backend/uploads
+    
     cb(null, 'uploads/');
   },
   filename: (req, file, cb) => {
@@ -12,7 +12,7 @@ const storage = multer.diskStorage({
   },
 });
 
-// Check file type
+
 function checkFileType(file, cb) {
   const filetypes = /jpeg|jpg|png|webp/;
   const extname = filetypes.test(path.extname(file.originalname).toLowerCase());
@@ -25,10 +25,10 @@ function checkFileType(file, cb) {
   }
 }
 
-// Init upload
+
 const upload = multer({
   storage: storage,
-  limits: { fileSize: 5000000 }, // 5MB limit
+  limits: { fileSize: 5000000 }, 
   fileFilter: (req, file, cb) => {
     checkFileType(file, cb);
   },
